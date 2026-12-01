@@ -227,7 +227,7 @@ function parseGoogleUrl(url: URL): ParsedInput {
   if (text) {
     return { type: 'query', text, fromGoogle: true };
   }
-  return { type: 'invalid', error: 'このGoogleマップのリンクから場所を読み取れませんでした' };
+  return { type: 'invalid', error: 'Could not extract a location from this Google Maps link.' };
 }
 
 function parseAppleUrl(url: URL): ParsedInput {
@@ -247,12 +247,12 @@ function parseAppleUrl(url: URL): ParsedInput {
   if (searchBias) {
     return { type: 'point', point: searchBias };
   }
-  return { type: 'invalid', error: 'このAppleマップのリンクから場所を読み取れませんでした' };
+  return { type: 'invalid', error: 'Could not extract a location from this Apple Maps link.' };
 }
 
 function parseMapUrl(url: URL): ParsedInput {
   if (url.port !== '') {
-    return { type: 'invalid', error: 'GoogleマップとAppleマップのリンクに対応しています' };
+    return { type: 'invalid', error: 'Only Google Maps and Apple Maps links are supported.' };
   }
   // Old Apple links are plain http; anything we fetch goes over https.
   url.protocol = 'https:';
@@ -265,7 +265,7 @@ function parseMapUrl(url: URL): ParsedInput {
   if (isAppleMapsUrl(url)) {
     return parseAppleUrl(url);
   }
-  return { type: 'invalid', error: 'GoogleマップとAppleマップのリンクに対応しています' };
+  return { type: 'invalid', error: 'Only Google Maps and Apple Maps links are supported.' };
 }
 
 /**
@@ -284,9 +284,7 @@ export function parseInput(raw: string): ParsedInput {
   }
   const urlText = text.match(URL_PATTERN)?.[0].replace(URL_TRAILING_PUNCTUATION, '');
   if (urlText) {
-    return URL.canParse(urlText)
-      ? parseMapUrl(new URL(urlText))
-      : { type: 'invalid', error: 'リンクを読み取れませんでした' };
+    return URL.canParse(urlText) ? parseMapUrl(new URL(urlText)) : { type: 'invalid', error: 'Could not parse link.' };
   }
   return { type: 'query', text, fromGoogle: false };
 }

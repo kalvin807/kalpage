@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useSyncExternalStore } from 'react';
+import { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from 'react';
 
 type Theme = 'light' | 'dark';
 
@@ -17,9 +17,12 @@ const ThemeProviderContext = createContext<ThemeProviderState | undefined>(undef
 const THEME_CHANGE_EVENT = 'theme-change';
 
 const THEME_COLORS: Record<Theme, string> = {
-  dark: '#121212',
-  light: '#fbfbfb',
+  dark: '#14161a',
+  light: '#f6f4ee',
 };
+
+// Runs synchronously before hydration to avoid a dark-to-light flash.
+export const THEME_INIT_SCRIPT = `(function(){try{if(localStorage.getItem('theme')==='light'){var d=document.documentElement;d.classList.add('light');d.style.colorScheme='light';var m=document.querySelector('meta[name="theme-color"]');if(m){m.setAttribute('content','${THEME_COLORS.light}');}}}catch(e){}})();`;
 
 function subscribeToTheme(onChange: () => void) {
   window.addEventListener('storage', onChange);
@@ -57,7 +60,9 @@ export function ThemeProvider({ children, defaultTheme = 'dark' }: ThemeProvider
     };
   }, [theme]);
 
-  return <ThemeProviderContext.Provider value={{ theme, setTheme }}>{children}</ThemeProviderContext.Provider>;
+  const value = useMemo(() => ({ theme, setTheme }), [theme]);
+
+  return <ThemeProviderContext.Provider value={value}>{children}</ThemeProviderContext.Provider>;
 }
 
 export function useTheme() {

@@ -16,11 +16,12 @@ import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 
 const NAV_BUTTON =
-  'inline-flex size-7 shrink-0 items-center justify-center text-text-muted hover:bg-surface-hover hover:text-text-heading disabled:pointer-events-none disabled:opacity-40';
-const SELECT = 'cursor-pointer bg-transparent p-0 text-sm font-medium text-text-heading outline-none';
+  'inline-flex size-7 shrink-0 items-center justify-center text-text-muted transition-[color,background-color,transform] duration-150 ease-out hover:bg-surface-hover hover:text-text-heading active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 disabled:pointer-events-none disabled:opacity-40';
+const SELECT =
+  'cursor-pointer bg-transparent p-0 text-sm font-medium text-text-heading outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 const WEEKDAY = 'pb-1 text-[0.8rem] font-normal text-text-muted';
 const DAY =
-  'relative size-7 cursor-pointer p-0 text-center align-middle text-sm tabular-nums hover:bg-surface-hover data-[selected]:bg-primary data-[selected]:text-primary-foreground data-[selected]:hover:bg-primary data-[outside]:text-text-muted/60 data-[today]:font-semibold data-[disabled]:pointer-events-none data-[disabled]:opacity-40';
+  'relative size-7 cursor-pointer p-0 text-center align-middle text-sm tabular-nums transition-[color,background-color,transform] duration-150 ease-out hover:bg-surface-hover active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-[selected]:bg-primary data-[selected]:text-primary-foreground data-[selected]:hover:bg-primary data-[outside]:text-text-muted/60 data-[today]:font-semibold data-[today]:underline data-[today]:decoration-link data-[today]:underline-offset-4 data-[selected]:no-underline data-[disabled]:pointer-events-none data-[disabled]:opacity-40';
 
 interface CalendarProps {
   readonly value?: string;
@@ -44,20 +45,20 @@ function Calendar({ value, onValueChange, defaultMonth, className }: CalendarPro
       // Era conversion starts at Meiji, so the picker starts there too.
       min="1868-10-23"
       max="2100-12-31"
-      locale="ja-JP"
+      locale="en-US"
       monthFormat="long"
       weekdayFormat="short"
     >
       <div className="mb-2 flex items-center gap-1">
-        <CalendarPrevious className={NAV_BUTTON} aria-label="前の月">
+        <CalendarPrevious className={NAV_BUTTON} aria-label="Previous month">
           <IconChevronLeft className="size-4" aria-hidden="true" />
         </CalendarPrevious>
         <div className="flex flex-1 items-center justify-center gap-1">
           <CalendarHeading className="sr-only" />
-          <CalendarMonthSelect className={SELECT} aria-label="月" />
-          <CalendarYearSelect className={SELECT} aria-label="年" />
+          <CalendarMonthSelect className={SELECT} aria-label="Month" />
+          <CalendarYearSelect className={SELECT} aria-label="Year" />
         </div>
-        <CalendarNext className={NAV_BUTTON} aria-label="次の月">
+        <CalendarNext className={NAV_BUTTON} aria-label="Next month">
           <IconChevronRight className="size-4" aria-hidden="true" />
         </CalendarNext>
       </div>

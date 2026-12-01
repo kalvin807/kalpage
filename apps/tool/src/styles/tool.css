@@ -1,3 +1,5 @@
+@layer ui-sdk;
+
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import './theme.css';
@@ -31,7 +33,7 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-mono);
+  --font-sans: 'Cabin', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', system-ui, sans-serif;
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);

@@ -96,12 +96,12 @@ describe('parseInput', () => {
     [
       'google host without /maps is not a map link',
       'https://www.google.com/search?q=35.1,139.2',
-      { type: 'invalid', error: 'GoogleマップとAppleマップのリンクに対応しています' },
+      { type: 'invalid', error: 'Only Google Maps and Apple Maps links are supported.' },
     ],
     [
       'other hosts are rejected',
       'https://example.com/?ll=35.1,139.2',
-      { type: 'invalid', error: 'GoogleマップとAppleマップのリンクに対応しています' },
+      { type: 'invalid', error: 'Only Google Maps and Apple Maps links are supported.' },
     ],
     ['full-width comma from an IME', '35.6812，139.7671', { type: 'point', point: { lat: 35.6812, lng: 139.7671 } }],
     [
@@ -114,7 +114,7 @@ describe('parseInput', () => {
       'https://maps.app.goo.gl/abc、見てね',
       { type: 'shortLink', url: 'https://maps.app.goo.gl/abc' },
     ],
-    ['unparseable link', 'http://[', { type: 'invalid', error: 'リンクを読み取れませんでした' }],
+    ['unparseable link', 'http://[', { type: 'invalid', error: 'Could not parse link.' }],
     [
       'unescaped Japanese in a google link',
       'https://www.google.com/maps/place/東京タワー/@35.6586,139.7454,17z',
@@ -133,7 +133,7 @@ describe('parseInput', () => {
     [
       'malformed escape in a google path',
       'https://www.google.com/maps/place/100%',
-      { type: 'invalid', error: 'このGoogleマップのリンクから場所を読み取れませんでした' },
+      { type: 'invalid', error: 'Could not extract a location from this Google Maps link.' },
     ],
     [
       'google search text wins over viewport centre',
@@ -148,7 +148,7 @@ describe('parseInput', () => {
     [
       'non-default port is rejected',
       'https://maps.apple.com:6379/?place-id=x',
-      { type: 'invalid', error: 'GoogleマップとAppleマップのリンクに対応しています' },
+      { type: 'invalid', error: 'Only Google Maps and Apple Maps links are supported.' },
     ],
     [
       'old http apple links are fetched over https',

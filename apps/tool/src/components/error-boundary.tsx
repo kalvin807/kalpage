@@ -24,8 +24,8 @@ export function GlobalErrorComponent({ error, reset }: ErrorComponentProps) {
           </details>
         )}
         <div className="flex flex-col gap-2 sm:flex-row">
-          <Button onClick={reset} variant="outline" className="flex-1 sm:flex-initial">
-            <IconRefresh className="size-4 mr-2" aria-hidden="true" />
+          <Button onClick={reset} variant="outline" className="flex-1 gap-2 sm:flex-initial">
+            <IconRefresh className="size-4" aria-hidden="true" />
             Retry
           </Button>
           <Button render={<Link to="/tool" />} className="flex-1 items-center gap-2 hover:no-underline sm:flex-initial">

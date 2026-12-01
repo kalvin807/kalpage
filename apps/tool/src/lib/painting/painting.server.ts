@@ -5,6 +5,7 @@ import { decode } from 'jpeg-js';
 import { STRIP_COLS, STRIP_ROWS, type PaintingInfo, type PaintingPayload, type PixelData } from './painting';
 
 const MAX_RETRIES = 3;
+const FETCH_TIMEOUT_MS = 6000;
 const CACHE_TTL_SECONDS = 60 * 60 * 6;
 const CACHE_TTL_MS = CACHE_TTL_SECONDS * 1000;
 // v1/search was retired on 2026-10-01 (it now answers 410). v1.1/search is paginated
@@ -13,13 +14,17 @@ const SEARCH_URL =
   'https://collectionapi.metmuseum.org/public/collection/v1.1/search?departmentId=11&hasImages=true&q=painting';
 const OBJECT_URL = 'https://collectionapi.metmuseum.org/public/collection/v1/objects/';
 
+function fetchWithTimeout(url: string): Promise<Response> {
+  return fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+}
+
 interface SearchPage {
   readonly total: number;
   readonly objectIDs: readonly number[];
 }
 
 async function searchPage(offset: number, limit: number): Promise<SearchPage> {
-  const res = await fetch(`${SEARCH_URL}&offset=${offset}&limit=${limit}`);
+  const res = await fetchWithTimeout(`${SEARCH_URL}&offset=${offset}&limit=${limit}`);
   if (!res.ok) {
     throw new Error(`Search API failed: ${res.status}`);
   }
@@ -108,7 +113,7 @@ export async function fetchPaintingPixels(): Promise<PaintingPayload> {
     let info: PaintingInfo = { title: '', artist: '', date: '', url: '' };
 
     for (const id of objectIDs) {
-      const objRes = await fetch(OBJECT_URL + id);
+      const objRes = await fetchWithTimeout(OBJECT_URL + id);
       if (!objRes.ok) {
         continue;
       }
@@ -131,7 +136,7 @@ export async function fetchPaintingPixels(): Promise<PaintingPayload> {
       throw new Error('All retries exhausted');
     }
 
-    const imageRes = await fetch(imageUrl);
+    const imageRes = await fetchWithTimeout(imageUrl);
     if (!imageRes.ok) {
       throw new Error('Image fetch failed');
     }

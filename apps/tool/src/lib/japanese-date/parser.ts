@@ -8,11 +8,11 @@ import { isEraYearValid, JAPANESE_ERAS, maybeFindEraByName, maybeFindEraForDate,
 // ---------------------------------------------------------------------------
 
 const ERR = {
-  invalidDate: '無効な日付です。正しい日付を入力してください。',
-  invalidMonthDay: '無効な日付です。正しい月日を入力してください。',
-  invalidMonth: '無効な月です。1から12の間で入力してください。',
-  preMeiji: '明治以前の日付には対応していません。1868年以降の日付を入力してください。',
-  unparsable: '入力を日付として解釈できませんでした。形式を確認してください。',
+  invalidDate: 'Invalid date. Please enter a valid calendar date.',
+  invalidMonthDay: 'Invalid date. Please enter a valid month and day.',
+  invalidMonth: 'Invalid month. Please enter a month between 1 and 12.',
+  preMeiji: 'Dates before the Meiji era are not supported. Please enter a date from 1868 onward.',
+  unparsable: 'Could not parse date. Please check the format and try again.',
 } as const;
 
 // Regex capture groups are guaranteed non-undefined after a successful match
@@ -160,7 +160,9 @@ function buildJapanese(rawInput: string, era: JapaneseEra, year: number, month?:
   if (!isEraYearValid(era, year)) {
     const max = maybeGetEraMaxYear(era);
     const range =
-      max === null ? `${era.name}の年は1以上で入力してください。` : `${era.name}は元年から${max}年までです。`;
+      max === null
+        ? `${era.nameRomaji} year must be 1 or greater.`
+        : `${era.nameRomaji} runs from year 1 to year ${max}.`;
     return invalid(rawInput, range);
   }
   if (month !== undefined && (month < 1 || month > 12)) {
@@ -175,13 +177,13 @@ function buildJapanese(rawInput: string, era: JapaneseEra, year: number, month?:
     if (date < era.startDate) {
       return invalid(
         rawInput,
-        `${era.name}元年は${era.startDate.getMonth() + 1}月${era.startDate.getDate()}日からです。`,
+        `${era.nameRomaji} 1 starts on ${era.startDate.getMonth() + 1}/${era.startDate.getDate()}.`,
       );
     }
     if (era.endDate && date > era.endDate) {
       return invalid(
         rawInput,
-        `${era.name}${year}年は${era.endDate.getMonth() + 1}月${era.endDate.getDate()}日までです。`,
+        `${era.nameRomaji} ${year} ends on ${era.endDate.getMonth() + 1}/${era.endDate.getDate()}.`,
       );
     }
   } else if (month !== undefined) {
@@ -189,7 +191,7 @@ function buildJapanese(rawInput: string, era: JapaneseEra, year: number, month?:
     const monthStart = new Date(westernYear, month - 1, 1);
     const monthEnd = new Date(westernYear, month, 0);
     if (monthEnd < era.startDate || (era.endDate && monthStart > era.endDate)) {
-      return invalid(rawInput, `${era.name}${year === 1 ? '元' : year}年に${month}月はありません。`);
+      return invalid(rawInput, `${era.nameRomaji} ${year} does not include month ${month}.`);
     }
   }
 

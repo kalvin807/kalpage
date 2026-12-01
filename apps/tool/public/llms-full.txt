@@ -63,8 +63,8 @@ Finds a Japanese mapcode (a numeric code used for car navigation destinations) f
 
 ## Site
 
-- Language: English (portfolio), Japanese (tools).
+- Language: English.
 - Structured data: Person and WebSite on the portfolio; WebApplication and BreadcrumbList on tool pages; FAQPage on both tools.
 - Sitemap: https://kalvin.io/sitemap.xml
 - Crawling: all crawlers, including AI crawlers, are allowed.
-- Last updated: 2026-11-15
+- Last updated: 2026-12-01

@@ -61,14 +61,14 @@ export function toolPageStructuredData({ name, path, description, breadcrumbName
       description,
       applicationCategory: 'UtilitiesApplication',
       operatingSystem: 'Web Browser',
-      offers: { '@type': 'Offer', price: '0', priceCurrency: 'JPY' },
-      inLanguage: 'ja',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      inLanguage: 'en',
       isPartOf: { '@id': WEBSITE_ID },
       author: { '@id': PERSON_ID },
     },
     breadcrumbStructuredData([
       { name: 'Kal.L', path: '/' },
-      { name: '便利ツール集', path: '/tool' },
+      { name: 'Tools', path: '/tool' },
       { name: breadcrumbName, path },
     ]),
   ];

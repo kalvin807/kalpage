@@ -5,7 +5,7 @@ interface PaintingPixelsProps {
   readonly painting: Promise<PaintingPayload | null>;
 }
 
-const CAPTION_CLASS = 'mx-auto my-0 max-w-2xl px-5 py-2.5 text-xs text-text-muted';
+const CAPTION_CLASS = 'mx-auto my-0 max-w-2xl px-5 py-3 text-xs text-text-muted';
 
 export function PaintingPixels({ painting }: PaintingPixelsProps) {
   return (
@@ -18,7 +18,7 @@ export function PaintingPixels({ painting }: PaintingPixelsProps) {
 function PaintingFallback() {
   return (
     <div>
-      <div className="aspect-[64/10] w-full bg-surface-hover" />
+      <div className="aspect-[64/10] w-full bg-surface-hover motion-safe:animate-pulse" />
       <p className={CAPTION_CLASS}>Loading a painting…</p>
     </div>
   );
@@ -45,7 +45,12 @@ function PaintingStrip({ payload }: { readonly payload: PaintingPayload | null }
         ))}
       </div>
       <p className={CAPTION_CLASS}>
-        <a href={info.url} target="_blank" rel="noopener noreferrer" className="text-text hover:text-text-heading">
+        <a
+          href={info.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-medium text-text-heading hover:text-link"
+        >
           {info.title}
         </a>
         {[info.artist, info.date].filter(Boolean).map((part) => ` · ${part}`)}

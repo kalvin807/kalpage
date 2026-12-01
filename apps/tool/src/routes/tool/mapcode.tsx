@@ -1,40 +1,41 @@
 import { lazy, Suspense, useRef, useState } from 'react';
 import { ClientOnly, createFileRoute } from '@tanstack/react-router';
-import { IconLoader2 } from '@tabler/icons-react';
+import { IconLoader2, IconX } from '@tabler/icons-react';
 import { faqStructuredData, toolPageStructuredData } from '@/lib/structured-data';
 import { SITE_URL } from '@/lib/site';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { CopyButton } from '@/components/copy-button';
+import { ToolFaqSection } from '@/components/tool-faq';
 import { isInJapan, parseInput, type LatLng, type Place } from '@/lib/mapcode';
 import { maybeLookupMapcode, maybeLookupPlace } from '@/lib/mapcode/server';
 
 // MapLibre needs `window` and WebGL, so the map is code-split and only rendered on the client.
 const MapPicker = lazy(() => import('@/components/map-picker').then((module) => ({ default: module.MapPicker })));
 
-const PAGE_TITLE = 'マップコード変換 | kalvin.io';
+const PAGE_TITLE = 'Address to Mapcode | kalvin.io';
 const PAGE_DESCRIPTION =
-  '住所・GoogleマップやAppleマップの共有リンク・緯度経度から、カーナビ用のマップコードを無料で検索できるツールです。日本全国の住所に対応しています。';
+  'Free Japanese mapcode lookup from addresses, Google Maps or Apple Maps share links, and latitude/longitude coordinates. Covers all of Japan.';
 const OG_IMAGE_ALT = 'Kal.L — kalvin.io';
 
 const FAQ = [
   {
-    question: 'マップコードとは何ですか？',
+    question: 'What is a Mapcode?',
     answer:
-      '地図上の位置を数字で表すコードで、カーナビの目的地入力などに使われます。「マップコード」および「MAPCODE」は株式会社デンソーの登録商標です。',
+      'A Mapcode is a numeric code representing a location in Japan, widely used for entering destinations into Japanese car navigation systems. "MAPCODE" is a registered trademark of DENSO Corporation.',
   },
   {
-    question: 'どのような入力に対応していますか？',
+    question: 'What inputs are supported?',
     answer:
-      '日本語の住所、GoogleマップやAppleマップの共有リンク、緯度・経度（例: 26.694333, 127.877833）に対応しています。地図をタップして位置を指定することもできます。',
+      'Japanese addresses, Google Maps or Apple Maps share links, and latitude/longitude coordinates (e.g. 26.694333, 127.877833). You can also tap directly on the map.',
   },
   {
-    question: '日本国外の場所も変換できますか？',
-    answer: 'いいえ。マップコードは日本国内の地点のみ対応しています。',
+    question: 'Does it work outside Japan?',
+    answer: 'No. Mapcodes are only supported for locations inside Japan.',
   },
   {
-    question: 'ピンの位置は調整できますか？',
-    answer: 'はい。地図をタップするかピンをドラッグして位置を調整すると、その地点のマップコードを再取得します。',
+    question: 'Can I fine-tune the pin location?',
+    answer: 'Yes. Tap anywhere on the map or drag the pin to recalculate the mapcode for that exact spot.',
   },
 ] as const;
 
@@ -59,10 +60,10 @@ export const Route = createFileRoute('/tool/mapcode')({
         type: 'application/ld+json',
         children: JSON.stringify(
           toolPageStructuredData({
-            name: 'マップコード変換',
+            name: 'Address to Mapcode',
             path: '/tool/mapcode',
             description: PAGE_DESCRIPTION,
-            breadcrumbName: 'マップコード変換',
+            breadcrumbName: 'Address to Mapcode',
           }),
         ),
       },
@@ -72,14 +73,14 @@ export const Route = createFileRoute('/tool/mapcode')({
 });
 
 const EXAMPLE_INPUTS = ['東京都渋谷区千駄ヶ谷1-5-5', '沖縄県那覇市首里金城町1-2', '26.694333, 127.877833'] as const;
+const MAPCODE_ERROR_ID = 'mapcode-input-error';
 
-const NOT_FOUND_MESSAGE =
-  '場所が見つかりませんでした。日本語の住所を入力するか、地図をタップしてピンを置いてください。';
-const OUTSIDE_JAPAN_MESSAGE = 'マップコードは日本国内の地点のみ対応しています';
-const NO_MAPCODE_MESSAGE = 'この地点のマップコードは見つかりませんでした';
+const NOT_FOUND_MESSAGE = 'Location not found. Try a Japanese address, map link, or tap on the map to drop a pin.';
+const OUTSIDE_JAPAN_MESSAGE = 'Mapcodes are only supported for locations inside Japan.';
+const NO_MAPCODE_MESSAGE = 'No mapcode was found for this location.';
 const APPROXIMATE_MESSAGE =
-  '番地まで特定できなかったため、地域の中心を表示しています。地図のピンを目的地に合わせてください。';
-const LOOKUP_FAILED_MESSAGE = '検索中にエラーが発生しました。時間をおいてもう一度お試しください。';
+  'Exact street number could not be resolved; showing the area center. Drag the pin to your exact destination.';
+const LOOKUP_FAILED_MESSAGE = 'Something went wrong while looking up this location. Please try again.';
 
 interface LookupError {
   readonly message: string;
@@ -98,6 +99,7 @@ function MapcodePage() {
   const [input, setInput] = useState('');
   const [state, setState] = useState<LookupState>({ loading: false });
   const latestRequest = useRef(0);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   // Each lookup supersedes the previous one, so a slow response can't overwrite a newer pin.
   const lookup = async (findPlace: () => Promise<Place | undefined>) => {
@@ -163,7 +165,8 @@ function MapcodePage() {
   return (
     <>
       <p className="mt-0 mb-6 text-sm text-text-muted">
-        住所・GoogleマップやAppleマップの共有リンク・緯度経度から、カーナビで使えるマップコードを調べる無料ツールです。日本全国の住所に対応しています。
+        Look up a Japanese car-navigation mapcode from an address, a Google Maps or Apple Maps share link, or
+        latitude/longitude coordinates.
       </p>
 
       {/* Input */}
@@ -176,15 +179,31 @@ function MapcodePage() {
           className="flex items-center border border-line transition-colors focus-within:border-link hover:border-text-muted"
         >
           <Input
+            ref={inputRef}
             value={input}
             onValueChange={setInput}
-            placeholder="住所・Google / Apple マップのリンク・緯度,経度"
+            placeholder="Address, Google / Apple Maps link, or lat, lng"
             className="h-12 flex-1 border-0 bg-transparent px-4 text-base text-text-heading placeholder:text-text-muted/70 focus-visible:ring-0 dark:bg-transparent sm:h-14"
-            aria-label="住所またはマップのリンク"
+            aria-label="Address, map link, or coordinates"
+            aria-invalid={state.error ? true : undefined}
+            aria-describedby={state.error ? MAPCODE_ERROR_ID : undefined}
             enterKeyHint="search"
           />
-          <Button type="submit" size="lg" className="mr-2 min-w-16" disabled={state.loading}>
-            {state.loading ? <IconLoader2 className="animate-spin" aria-label="検索中" /> : '変換'}
+          {input && (
+            <button
+              type="button"
+              onClick={() => {
+                setInput('');
+                inputRef.current?.focus();
+              }}
+              aria-label="Clear input"
+              className="flex size-9 shrink-0 items-center justify-center text-text-muted transition-[color,background-color,transform] duration-150 ease-out hover:bg-surface-hover hover:text-text-heading active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100"
+            >
+              <IconX className="size-4" aria-hidden="true" />
+            </button>
+          )}
+          <Button type="submit" size="lg" className="mr-2 min-w-20" disabled={state.loading}>
+            {state.loading ? <IconLoader2 className="animate-spin" aria-label="Searching" /> : 'Lookup'}
           </Button>
         </form>
         <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
@@ -193,7 +212,7 @@ function MapcodePage() {
               key={example}
               type="button"
               onClick={() => submit(example)}
-              className="border border-transparent px-2 py-1 text-xs text-text-muted hover:border-line hover:text-text-heading"
+              className="border border-transparent px-2 py-1 text-xs text-text-muted transition-[color,border-color,transform] duration-150 ease-out hover:border-line hover:text-text-heading active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
             >
               {example}
             </button>
@@ -212,14 +231,13 @@ function MapcodePage() {
             <MapPicker point={state.place?.point} onPick={pickPoint} />
           </Suspense>
         </ClientOnly>
-        <p className="mt-2 mb-0 text-xs text-text-muted">地図をタップ、またはピンをドラッグして位置を調整できます</p>
+        <p className="mt-2 mb-0 text-xs text-text-muted">Tap the map or drag the pin to adjust the location.</p>
       </div>
 
       <MapcodeGuideSections />
 
       <p className="mt-14 mb-0 border-t border-line pt-4 text-xs text-text-muted">
-        マップコードは japanmapcode.com
-        から取得しています。「マップコード」および「MAPCODE」は株式会社デンソーの登録商標です。
+        Mapcodes are provided by japanmapcode.com. “MAPCODE” is a registered trademark of DENSO Corporation.
       </p>
     </>
   );
@@ -228,7 +246,7 @@ function MapcodePage() {
 // --- UI Components ---
 
 function MapPlaceholder() {
-  return <div className="h-72 w-full animate-pulse border border-line bg-surface-hover sm:h-96" />;
+  return <div className="h-72 w-full border border-line bg-surface-hover motion-safe:animate-pulse sm:h-96" />;
 }
 
 interface ErrorStateProps {
@@ -238,8 +256,9 @@ interface ErrorStateProps {
 function ErrorState({ error }: ErrorStateProps) {
   return (
     <div
+      id={MAPCODE_ERROR_ID}
       role="alert"
-      className="animate-in fade-in-0 mb-4 border border-destructive/50 px-4 py-3 text-sm text-destructive duration-150"
+      className="mb-4 border border-destructive/50 px-4 py-3 text-sm text-destructive"
     >
       {error.message}
       {error.detail && <p className="m-0 mt-1 text-xs break-words opacity-70">{error.detail}</p>}
@@ -256,27 +275,33 @@ interface ResultCardProps {
 function ResultCard({ place, mapcode, loading }: ResultCardProps) {
   const coordinates = `${place.point.lat.toFixed(6)}, ${place.point.lng.toFixed(6)}`;
   return (
-    <div role="status" className="animate-in fade-in-0 border border-line duration-200">
+    <div role="status" aria-busy={loading || undefined} className="border border-line">
       <div className="border-b border-line px-4 py-4">
-        <div className="mb-1 text-xs text-text-muted">マップコード</div>
+        <div className="mb-1 font-mono text-[0.7rem] tracking-[0.06em] text-text-muted uppercase">Mapcode</div>
         <div
-          className={`flex min-h-10 items-center gap-2 transition-opacity ${loading ? 'opacity-40' : 'opacity-100'}`}
+          className={`flex min-h-10 items-center gap-2 transition-opacity duration-150 ${loading ? 'opacity-40' : 'opacity-100'}`}
         >
-          <span className="text-3xl font-semibold text-text-heading tabular-nums">{mapcode ?? '— — —'}</span>
+          {loading && !mapcode ? (
+            <span className="inline-block h-8 w-44 bg-surface-hover motion-safe:animate-pulse" aria-label="Searching" />
+          ) : (
+            <span className="font-mono text-3xl font-semibold text-text-heading tabular-nums">
+              {mapcode ?? '— — —'}
+            </span>
+          )}
           {mapcode && !loading && <CopyButton text={mapcode} />}
         </div>
         {place.approximate && <p className="m-0 mt-2 text-xs text-text-muted">{APPROXIMATE_MESSAGE}</p>}
       </div>
       <dl className="m-0 text-sm">
         {place.label && (
-          <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] border-b border-line">
-            <dt className="px-4 py-2 text-text-muted">場所</dt>
+          <div className="grid grid-cols-[6rem_minmax(0,1fr)] border-b border-line">
+            <dt className="px-4 py-2 font-mono text-xs text-text-muted uppercase">Place</dt>
             <dd className="m-0 border-l border-line px-3 py-2 break-words text-text-heading">{place.label}</dd>
           </div>
         )}
-        <div className="grid grid-cols-[4.5rem_minmax(0,1fr)]">
-          <dt className="px-4 py-2 text-text-muted">座標</dt>
-          <dd className="m-0 flex items-center gap-1 border-l border-line px-3 py-2 text-text-heading tabular-nums">
+        <div className="grid grid-cols-[6rem_minmax(0,1fr)]">
+          <dt className="px-4 py-2 font-mono text-xs text-text-muted uppercase">Coords</dt>
+          <dd className="m-0 flex items-center gap-1 border-l border-line px-3 py-2 font-mono text-text-heading tabular-nums">
             {coordinates}
             <CopyButton text={coordinates} />
           </dd>
@@ -289,47 +314,39 @@ function ResultCard({ place, mapcode, loading }: ResultCardProps) {
 function MapcodeGuideSections() {
   return (
     <>
-      <section className="mt-14">
-        <h2 className="pixel-heading m-0 mb-4 text-[0.9375rem] font-semibold text-text-heading">マップコードとは</h2>
-        <p className="m-0 text-sm text-text-muted">
-          マップコードは、地図上の位置を数字で表すコードです。住所より短い数字で地点を指定でき、カーナビの目的地入力などに使われます。「マップコード」および「MAPCODE」は株式会社デンソーの登録商標です。
+      <section className="mt-16">
+        <h2 className="station-heading m-0 mb-4 text-xs font-semibold tracking-[0.14em] text-text-muted uppercase">
+          About Mapcode
+        </h2>
+        <p className="m-0 text-sm leading-relaxed text-text-muted">
+          A Mapcode identifies any spot in Japan with a short string of digits, making it easy to enter destinations
+          into Japanese car navigation systems without typing Japanese addresses. “MAPCODE” is a registered trademark of
+          DENSO Corporation.
         </p>
       </section>
 
-      <section className="mt-10">
-        <h2 className="pixel-heading m-0 mb-4 text-[0.9375rem] font-semibold text-text-heading">使い方</h2>
-        <ol className="m-0 list-decimal space-y-2 border-t border-line pt-4 pl-5 text-sm text-text-muted">
-          <li>住所・Googleマップ／Appleマップの共有リンク・緯度経度のいずれかを入力します。</li>
-          <li>「変換」を押すか、地図をタップして位置を指定します。</li>
-          <li>表示されたマップコードをコピーして、カーナビに入力します。</li>
+      <section className="mt-12">
+        <h2 className="station-heading m-0 mb-4 text-xs font-semibold tracking-[0.14em] text-text-muted uppercase">
+          How to Use
+        </h2>
+        <ol className="m-0 list-decimal space-y-2 border-t border-line pt-4 pl-5 text-sm leading-relaxed text-text-muted">
+          <li>Enter a Japanese address, a Google Maps or Apple Maps share link, or latitude/longitude coordinates.</li>
+          <li>Click “Lookup”, or tap anywhere on the map to place the pin.</li>
+          <li>Copy the mapcode and enter it into your car navigation system.</li>
         </ol>
       </section>
 
-      <section className="mt-10">
-        <h2 className="pixel-heading m-0 mb-4 text-[0.9375rem] font-semibold text-text-heading">対応範囲</h2>
-        <p className="m-0 text-sm text-text-muted">
-          日本国内の住所・地点に対応しています。番地まで特定できない場合は地域の中心を表示するため、地図のピンで位置を調整してください。マップコードは
-          japanmapcode.com から取得しています。
+      <section className="mt-12">
+        <h2 className="station-heading m-0 mb-4 text-xs font-semibold tracking-[0.14em] text-text-muted uppercase">
+          Coverage
+        </h2>
+        <p className="m-0 text-sm leading-relaxed text-text-muted">
+          Works for addresses and locations across Japan. If a street number cannot be resolved, the pin lands at the
+          area center so you can drag it to the exact spot. Mapcodes are retrieved from japanmapcode.com.
         </p>
       </section>
 
-      <FaqSection />
+      <ToolFaqSection items={FAQ} />
     </>
-  );
-}
-
-function FaqSection() {
-  return (
-    <section className="mt-14">
-      <h2 className="pixel-heading m-0 mb-4 text-[0.9375rem] font-semibold text-text-heading">よくある質問</h2>
-      <dl className="m-0 border-t border-line">
-        {FAQ.map((item) => (
-          <div key={item.question} className="border-r border-b border-l border-line px-4 py-3">
-            <dt className="text-sm font-medium text-text-heading">{item.question}</dt>
-            <dd className="m-0 mt-1 text-sm text-text-muted">{item.answer}</dd>
-          </div>
-        ))}
-      </dl>
-    </section>
   );
 }

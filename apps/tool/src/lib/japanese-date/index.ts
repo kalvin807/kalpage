@@ -1,9 +1,14 @@
-export type { JapaneseDateParts, ParsedInput, ConversionResult, DatePrecision } from './types';
+export type { ConversionResult } from './types';
 
-export { JAPANESE_ERAS, maybeFindEraForDate, getEraYear } from './eras';
+export { JAPANESE_ERAS } from './eras';
 
 export { parseInput } from './parser';
 
-export { maybeToJapanese, maybeToWestern } from './converter';
-
-export { formatJapanese, formatRomaji, formatWestern } from './formatter';
+export {
+  formatIsoWithPrecision,
+  getTodayIso,
+  processParsedDate,
+  type AlternativeResult,
+  type DateExtras,
+  type ProcessedDateResult,
+} from './extras';

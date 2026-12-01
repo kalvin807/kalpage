@@ -117,7 +117,7 @@ describe('parseInput invalid dates', () => {
 
   it('reports the era end date for out-of-range full dates', () => {
     const result = parseInput('昭和64年1月8日');
-    expect(result.error).toContain('1月7日');
+    expect(result.error).toContain('1/7');
   });
 });
 

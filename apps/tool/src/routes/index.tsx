@@ -81,7 +81,7 @@ export const Route = createFileRoute('/')({
       { name: 'twitter:image', content: OG_IMAGE_URL },
       { name: 'twitter:image:alt', content: OG_IMAGE_ALT },
       { name: 'twitter:domain', content: 'kalvin.io' },
-      { name: 'theme-color', content: '#121212' },
+      { name: 'theme-color', content: '#14161a' },
     ],
     links: [
       { rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png' },
@@ -108,12 +108,13 @@ function PortfolioPage() {
       </Hero>
 
       <Section id="work" title="Experience">
-        <ol className="m-0 list-none border-t border-line p-0">
+        <ol className="m-0 list-none p-0">
           <TimelineItem
             period="2025 — now"
             title="Fullstack Engineer"
             org="AI voice company"
             place="Tokyo"
+            current
             details={['Building AI agent and voice products end to end, from the model layer to the user interface.']}
           />
           <TimelineItem
@@ -172,7 +173,7 @@ function PortfolioPage() {
       </Section>
 
       <Section id="projects" title="Projects">
-        <ul className="m-0 grid list-none border-t border-l border-line p-0 sm:grid-cols-2">
+        <ul className="m-0 grid list-none border-t border-line p-0 sm:grid-cols-2 sm:gap-x-6">
           <ProjectCard
             title="GBFinder Omega"
             description="Realtime raid finder for Granblue Fantasy, written in Go. Delivers high volumes of raid signals in under a second."
